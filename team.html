@@ -103,6 +103,7 @@ function build(which) {
   if (D.email) { const em = $('f-email').value.trim() || F.email; h = h.split(D.email).join(esc(em)); }
   h = h.split(D.name).join(esc(name)).split(ampTitle).join(esc(title)).split(D.phone).join(esc(phone));
   const tpl = document.createElement('template'); tpl.innerHTML = h;
+  { const t1 = tpl.content.querySelector('a[href^="tel:"]'); if (t1) t1.setAttribute('href', 'tel:' + phone.replace(/[^+\d]/g, '')); }
   if (D.linkedin) {
     let li = $('f-li') ? $('f-li').value.trim() : '';
     if (li && !/^https?:\/\//i.test(li)) li = 'https://' + li;
