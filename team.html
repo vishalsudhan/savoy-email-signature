@@ -81,7 +81,7 @@
     <div class="steps">
       <div class="step"><h3>Gmail</h3><ol><li>Click <b>Copy for Gmail</b>.</li><li>Gmail → Settings → See all settings → General → Signature → Create new.</li><li>Paste, then <b>Save Changes</b>.</li></ol></div>
       <div class="step"><h3>New Outlook / Outlook on the web</h3><ol><li>Click <b>Copy for Outlook</b>.</li><li>Settings → Accounts → Signatures → New signature.</li><li>Paste, save and set as default.</li></ol></div>
-      <div class="step" id="pkg-step"><h3>Classic Outlook (Windows)</h3><ol><li>Click <b>Download for classic Outlook</b> and unzip the file.</li><li>Press Win+R, open <code>%APPDATA%\Microsoft\Signatures</code>.</li><li>Move <b>both</b> the .htm file and the folder ending in <b>_files</b> there (replace the old ones).</li><li>Restart Outlook, then File &rarr; Options &rarr; Mail &rarr; Signatures and select it.</li><li>The logo and icons travel inside each email, so they show even when the reader's Outlook blocks pictures.</li></ol></div><div class="step" id="wm-step"><h3>Webmail (Roundcube / cPanel)</h3><ol><li>Click <b>Copy HTML code</b>.</li><li>Settings → Identities → your email. Switch <b>HTML signature</b> on and clear the box.</li><li>Click the <b>&lt;&gt;</b> (Source code) button, paste, click OK, then <b>Save</b>.</li><li>Settings → Preferences → Composing Messages → <b>Compose HTML messages: always</b>.</li></ol></div>
+      <div class="step" id="pkg-step"><h3>Classic Outlook (Windows)</h3><ol><li>Click <b>Copy for Outlook</b>.</li><li>In Outlook: File &rarr; Options &rarr; Mail &rarr; <b>Signatures</b> &rarr; delete the old one &rarr; <b>New</b>.</li><li>Paste into the box, click <b>Save</b>, and choose it for New messages and Replies.</li><li>The logo and icons are now inside the signature, so they show even when the reader's Outlook blocks pictures.</li><li style="list-style:none;margin-left:-18px;font-size:12px;color:#6B727B">For IT: <b>Download for classic Outlook</b> gives the same signature as a file (unzip into %APPDATA%\Microsoft\Signatures).</li></ol></div><div class="step" id="wm-step"><h3>Webmail (Roundcube / cPanel)</h3><ol><li>Click <b>Copy HTML code</b>.</li><li>Settings → Identities → your email. Switch <b>HTML signature</b> on and clear the box.</li><li>Click the <b>&lt;&gt;</b> (Source code) button, paste, click OK, then <b>Save</b>.</li><li>Settings → Preferences → Composing Messages → <b>Compose HTML messages: always</b>.</li></ol></div>
     </div>
   </div>
 </div>
@@ -136,7 +136,7 @@ async function copy(which, label) {
 }
 $('copy-gmail').onclick = () => copy('gmail', 'Gmail');
 $('copy-outlook').onclick = () => copy('outlook', 'Outlook');
-if ($('dl')) if ($('dl')) $('dl').onclick = () => {
+if ($('dl')) if ($('dl')) if ($('dl')) if ($('dl')) $('dl').onclick = () => {
   const name = ($('f-name').value.trim() || 'signature');
   const doc = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body style="margin:0;padding:0;">' + build('outlook') + '</body></html>';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([doc], {type:'text/html'}));
@@ -179,6 +179,33 @@ document.getElementById('copy-code').addEventListener('click', async () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.zip'; a.click();
     toast.textContent = 'Downloaded. Unzip it and move BOTH the .htm file and the "_files" folder into your Outlook Signatures folder.';
   });
+})();
+</script>
+<script id="pkg-copy-js">
+(function(){
+  const cache = {};
+  const html0 = () => (typeof build === 'function') ? build('outlook') : document.querySelector('#sig > table').outerHTML;
+  const urlsOf = h => [...new Set([...h.matchAll(/src="(https:\/\/[^"]+\/assets\/[^"]+)"/g)].map(m => m[1]))];
+  const toData = async u => { const b = await (await fetch(new URL(u).pathname)).blob();
+    return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); };
+  const ready = (async () => { for (const u of urlsOf(html0())) { try { cache[u] = await toData(u); } catch (e) {} } })();
+  async function copyEmbedded(ev) {
+    if (ev) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    const toast = document.getElementById('toast');
+    let h = html0();
+    for (const u of urlsOf(h)) { if (!cache[u]) { try { cache[u] = await toData(u); } catch (e) {} } if (cache[u]) h = h.split(u).join(cache[u]); }
+    const holder = document.createElement('div'); holder.innerHTML = h; holder.style.cssText = 'position:absolute;left:-10000px;top:0'; document.body.appendChild(holder);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([h], {type: 'text/html'}), 'text/plain': new Blob([holder.innerText], {type: 'text/plain'})})]);
+    } catch (e) {
+      const r = document.createRange(); r.selectNode(holder.firstElementChild); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.execCommand('copy'); s.removeAllRanges();
+    }
+    holder.remove();
+    toast.textContent = 'Copied for Outlook (logo and icons included). Paste it into Outlook: File > Options > Mail > Signatures > New, then Save.';
+  }
+  const b1 = document.getElementById('copy-outlook') || document.querySelector('[data-copy="sig"]');
+  if (b1) { b1.onclick = null; b1.addEventListener('click', copyEmbedded, true); }
 })();
 </script>
 </body>
