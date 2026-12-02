@@ -180,7 +180,7 @@
   <div class="bar">
     <button class="btn coral" data-copy="sig-gmail">Copy for Gmail</button>
     <button class="btn dark" data-copy="sig">Copy for Outlook</button>
-    <a class="btn ghost" href="/signature.html" download="Savoy Insurance Brokers - Jerry Babu Basheer.htm">Download .htm (classic Outlook)</a>
+    <button class="btn ghost" id="dl-pkg" type="button" data-prefix="Savoy" data-name="Jerry Babu Basheer">Download for classic Outlook</button>
     <button class="btn wm" id="copy-code" type="button">Copy HTML code (webmail)</button>
     <span class="toast" id="toast"></span>
   </div>
@@ -195,11 +195,8 @@
       <li>Click <b>Copy for Outlook</b>.</li>
       <li>Settings → Accounts → Signatures → New signature.</li>
       <li>Paste, name it, save and set as default.</li></ol></div>
-    <div class="step"><h3>Classic Outlook (Windows)</h3><ol>
-      <li>Click <b>Download .htm</b>.</li>
-      <li>Press Win+R, open <code>%APPDATA%\Microsoft\Signatures</code>.</li>
-      <li>Move the file there, then File → Options → Mail → Signatures and select it.</li></ol></div>
-      <div class="step" id="wm-step"><h3>Webmail (Roundcube / cPanel)</h3><ol><li>Click <b>Copy HTML code</b>.</li><li>Settings → Identities → your email. Switch <b>HTML signature</b> on and clear the box.</li><li>Click the <b>&lt;&gt;</b> (Source code) button, paste, click OK, then <b>Save</b>.</li><li>Settings → Preferences → Composing Messages → <b>Compose HTML messages: always</b>.</li></ol></div>
+    
+      <div class="step" id="pkg-step"><h3>Classic Outlook (Windows)</h3><ol><li>Click <b>Download for classic Outlook</b> and unzip the file.</li><li>Press Win+R, open <code>%APPDATA%\Microsoft\Signatures</code>.</li><li>Move <b>both</b> the .htm file and the folder ending in <b>_files</b> there (replace the old ones).</li><li>Restart Outlook, then File &rarr; Options &rarr; Mail &rarr; Signatures and select it.</li><li>The logo and icons travel inside each email, so they show even when the reader's Outlook blocks pictures.</li></ol></div><div class="step" id="wm-step"><h3>Webmail (Roundcube / cPanel)</h3><ol><li>Click <b>Copy HTML code</b>.</li><li>Settings → Identities → your email. Switch <b>HTML signature</b> on and clear the box.</li><li>Click the <b>&lt;&gt;</b> (Source code) button, paste, click OK, then <b>Save</b>.</li><li>Settings → Preferences → Composing Messages → <b>Compose HTML messages: always</b>.</li></ol></div>
   </div>
   <footer>After pasting, the name, title, phone, website and address can be edited directly in Gmail or Outlook. Images are hosted at https://savoy-email-signature.vercel.app/assets/. Keep this site online so they keep loading.</footer>
 </div>
@@ -232,6 +229,35 @@ document.getElementById('copy-code').addEventListener('click', async () => {
   catch (e) { const t = document.createElement('textarea'); t.value = html; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   toast.textContent = 'HTML code copied. In your webmail, open the signature Source code (<>) box and paste it there.';
 });
+</script>
+<script src="/assets/jszip.min.js" id="pkg-lib"></script>
+<script id="pkg-js">
+(function(){
+  const btn = document.getElementById('dl-pkg'); if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const toast = document.getElementById('toast');
+    const nameEl = document.getElementById('f-name');
+    const person = (nameEl ? nameEl.value.trim() : btn.dataset.name) || 'Signature';
+    const base = (btn.dataset.prefix + ' - ' + person).replace(/[\\/:*?"<>|]/g, '');
+    const folder = base + '_files';
+    let html = (typeof build === 'function') ? build('outlook') : document.querySelector('#sig > table').outerHTML;
+    const zip = new JSZip(); const files = zip.folder(folder);
+    const urls = [...new Set([...html.matchAll(/src="(https:\/\/[^"]+\/assets\/[^"]+)"/g)].map(m => m[1]))];
+    try {
+      for (const u of urls) {
+        const fname = u.split('/').pop();
+        const r = await fetch(new URL(u).pathname); if (!r.ok) throw new Error(fname);
+        files.file(fname, await r.blob());
+        html = html.split(u).join(encodeURI(folder) + '/' + fname);
+      }
+    } catch (e) { toast.textContent = 'Could not fetch an image (' + e.message + '). Please try again.'; return; }
+    const doc = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body style="margin:0;padding:0;">' + html + '</body></html>';
+    zip.file(base + '.htm', doc);
+    const blob = await zip.generateAsync({type: 'blob'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.zip'; a.click();
+    toast.textContent = 'Downloaded. Unzip it and move BOTH the .htm file and the "_files" folder into your Outlook Signatures folder.';
+  });
+})();
 </script>
 </body>
 </html>
